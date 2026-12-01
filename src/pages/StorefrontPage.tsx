@@ -774,15 +774,17 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                       </div>
                       <div>
                         <span className="block text-[10px] text-[#8C8275]">الوزن</span>
-                        <span className="font-bold text-[#26221C]">{p.weight_g}g</span>
+                        <span className="font-bold text-[#26221C]">
+                          {p.weight_g !== null && p.weight_g !== undefined && p.weight_g !== '' && Number(p.weight_g) > 0 ? `${p.weight_g}g` : '-'}
+                        </span>
                       </div>
                     </div>
 
                     {/* Desktop Attributes (hidden on mobile) */}
                     <div className="hidden sm:block text-xs text-[#746A5D] space-y-1 pt-1">
-                      <p><span className="text-[#9E9485]">القصة:</span> <span className="font-medium text-[#3D352E]">{p.shape || 'برميلي'}</span></p>
-                      <p><span className="text-[#9E9485]">الكركوشة:</span> <span className="font-medium text-[#3D352E]">{p.tassel_type || 'فضة عيار 925'}</span></p>
-                      <p><span className="text-[#9E9485]">المنشأ:</span> <span className="font-medium text-[#3D352E]">{p.origin || 'ألمانيا / البلطيق'}</span></p>
+                      <p><span className="text-[#9E9485]">القصة:</span> <span className="font-medium text-[#3D352E]">{p.shape || '-'}</span></p>
+                      <p><span className="text-[#9E9485]">الكركوشة:</span> <span className="font-medium text-[#3D352E]">{p.tassel_type || '-'}</span></p>
+                      <p><span className="text-[#9E9485]">المنشأ:</span> <span className="font-medium text-[#3D352E]">{p.origin || '-'}</span></p>
                     </div>
 
                     {/* Desktop View Details Link */}

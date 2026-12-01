@@ -2278,11 +2278,25 @@ app.post('/api/products', requireAuth(['OWNER', 'ADMIN', 'SUPERVISOR', 'SALES'])
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
       publicId, productReference, sku, b.name_ar, b.name_en || '', b.description_ar || '', b.description_en || '',
-      b.category_id || null, b.material_id || null, b.origin || '', b.color || '', b.bead_count || 33,
-      b.bead_size_mm !== undefined && b.bead_size_mm !== null ? String(b.bead_size_mm).trim() : '10.0', b.weight_g || 40.0, b.shape || 'برميلي', b.tassel_type || 'فضة',
-      b.condition || 'جديد فاخر', Number(b.cost_price || 0), Number(b.selling_price), b.discount_price ? Number(b.discount_price) : null,
-      b.status || 'AVAILABLE', b.is_unique !== undefined ? b.is_unique : 1, b.verification_status || 'NONE',
-      b.certificate_number || '', b.image_url || '', secImagesJson
+      b.category_id ? Number(b.category_id) : null,
+      b.material_id ? Number(b.material_id) : null,
+      b.origin ? String(b.origin).trim() : '',
+      b.color ? String(b.color).trim() : '',
+      b.bead_count !== undefined && b.bead_count !== null && b.bead_count !== '' && !isNaN(Number(b.bead_count)) ? Number(b.bead_count) : null,
+      b.bead_size_mm !== undefined && b.bead_size_mm !== null ? String(b.bead_size_mm).trim() : '',
+      b.weight_g !== undefined && b.weight_g !== null && b.weight_g !== '' && !isNaN(Number(b.weight_g)) ? Number(b.weight_g) : null,
+      b.shape ? String(b.shape).trim() : '',
+      b.tassel_type ? String(b.tassel_type).trim() : '',
+      b.condition || 'جديد فاخر',
+      b.cost_price !== undefined && b.cost_price !== null && b.cost_price !== '' && !isNaN(Number(b.cost_price)) ? Number(b.cost_price) : 0,
+      Number(b.selling_price),
+      b.discount_price ? Number(b.discount_price) : null,
+      b.status || 'AVAILABLE',
+      b.is_unique !== undefined ? b.is_unique : 1,
+      b.verification_status || 'NONE',
+      b.certificate_number ? String(b.certificate_number).trim() : '',
+      b.image_url || '',
+      secImagesJson
     ]);
 
     const created = await queryOne('SELECT * FROM products WHERE public_id = ?', [publicId]);
@@ -2298,7 +2312,7 @@ app.post('/api/products', requireAuth(['OWNER', 'ADMIN', 'SUPERVISOR', 'SALES'])
 app.put('/api/products/:id', requireAuth(['OWNER', 'ADMIN', 'SUPERVISOR', 'SALES']), async (req, res) => {
   try {
     const b = req.body;
-    const existing = await queryOne('SELECT * FROM products WHERE id = ?', [req.params.id]);
+    const existing = await queryOne('SELECT * FROM products WHERE id = ? OR public_id = ?', [req.params.id, req.params.id]);
     if (!existing) return res.status(404).json({ error: 'المسبحة غير موجودة' });
 
     let secImagesToSave = existing.secondary_images;
@@ -2324,25 +2338,25 @@ app.put('/api/products/:id', requireAuth(['OWNER', 'ADMIN', 'SUPERVISOR', 'SALES
       b.name_en !== undefined ? b.name_en.trim() : existing.name_en,
       b.description_ar !== undefined ? b.description_ar : existing.description_ar,
       b.description_en !== undefined ? b.description_en : existing.description_en,
-      b.category_id !== undefined ? (Number(b.category_id) || null) : existing.category_id,
-      b.material_id !== undefined ? (Number(b.material_id) || null) : existing.material_id,
-      b.origin !== undefined ? b.origin.trim() : existing.origin,
-      b.color !== undefined ? b.color.trim() : existing.color,
-      b.bead_count !== undefined ? Number(b.bead_count) : existing.bead_count,
-      (b.bead_size_mm !== undefined && b.bead_size_mm !== null) ? String(b.bead_size_mm).trim() : existing.bead_size_mm,
-      b.weight_g !== undefined ? Number(b.weight_g) : existing.weight_g,
-      b.shape !== undefined ? b.shape.trim() : existing.shape,
-      b.tassel_type !== undefined ? b.tassel_type.trim() : existing.tassel_type,
+      b.category_id !== undefined ? (b.category_id ? Number(b.category_id) : null) : existing.category_id,
+      b.material_id !== undefined ? (b.material_id ? Number(b.material_id) : null) : existing.material_id,
+      b.origin !== undefined ? (b.origin ? String(b.origin).trim() : '') : existing.origin,
+      b.color !== undefined ? (b.color ? String(b.color).trim() : '') : existing.color,
+      b.bead_count !== undefined ? (b.bead_count !== '' && b.bead_count !== null && !isNaN(Number(b.bead_count)) ? Number(b.bead_count) : null) : existing.bead_count,
+      b.bead_size_mm !== undefined ? (b.bead_size_mm !== null ? String(b.bead_size_mm).trim() : '') : existing.bead_size_mm,
+      b.weight_g !== undefined ? (b.weight_g !== '' && b.weight_g !== null && !isNaN(Number(b.weight_g)) ? Number(b.weight_g) : null) : existing.weight_g,
+      b.shape !== undefined ? (b.shape ? String(b.shape).trim() : '') : existing.shape,
+      b.tassel_type !== undefined ? (b.tassel_type ? String(b.tassel_type).trim() : '') : existing.tassel_type,
       b.condition !== undefined ? b.condition : existing.condition,
-      b.cost_price !== undefined ? Number(b.cost_price) : existing.cost_price,
+      b.cost_price !== undefined ? (b.cost_price !== '' && b.cost_price !== null && !isNaN(Number(b.cost_price)) ? Number(b.cost_price) : 0) : existing.cost_price,
       b.selling_price !== undefined ? Number(b.selling_price) : existing.selling_price,
-      b.discount_price !== undefined ? b.discount_price : existing.discount_price,
+      b.discount_price !== undefined ? (b.discount_price ? Number(b.discount_price) : null) : existing.discount_price,
       b.status !== undefined ? b.status : existing.status,
       b.verification_status !== undefined ? b.verification_status : existing.verification_status,
       b.certificate_number !== undefined ? String(b.certificate_number).trim() : existing.certificate_number,
       b.image_url !== undefined ? b.image_url : existing.image_url,
       secImagesToSave,
-      req.params.id
+      existing.id
     ]);
 
     // Fetch the updated row fully joined with category and material names
@@ -2353,13 +2367,13 @@ app.put('/api/products/:id', requireAuth(['OWNER', 'ADMIN', 'SUPERVISOR', 'SALES
       LEFT JOIN categories c ON p.category_id = c.id
       LEFT JOIN materials m ON p.material_id = m.id
       WHERE p.id = ?
-    `, [req.params.id]);
+    `, [existing.id]);
 
-    await recordAudit(req.body.actor_name || 'Admin', 'OWNER', 'UPDATE_PRODUCT', 'CATALOG', { id: req.params.id });
+    await recordAudit(req.body.actor_name || 'Admin', 'OWNER', 'UPDATE_PRODUCT', 'CATALOG', { id: existing.id });
     
     io.emit('product:updated', updated);
     io.emit('product:specs_updated', updated);
-    io.emit('catalog:updated', { id: req.params.id });
+    io.emit('catalog:updated', { id: existing.id, public_id: existing.public_id });
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');

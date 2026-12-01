@@ -303,6 +303,16 @@ export const App: React.FC = () => {
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
+    // Fetch fresh database details immediately to ensure zero-lag specs
+    const idToFetch = prod.public_id || prod.id;
+    if (idToFetch) {
+      api.getProduct(idToFetch).then((fresh) => {
+        if (fresh && fresh.id) {
+          setViewingProduct(fresh);
+          setAllStoreProducts(prev => prev.map(p => (p.id === fresh.id || p.public_id === fresh.public_id) ? { ...p, ...fresh } : p));
+        }
+      }).catch(() => {});
+    }
   };
 
   const handleSelectStorefrontMenuItem = (itemId: string) => {
@@ -589,15 +599,16 @@ export const App: React.FC = () => {
             userName={staffUser.full_name}
             onClose={() => setProductModalItem({ open: false, item: null })}
             onSuccess={async () => {
-              const editedId = productModalItem.item?.id;
+              const editedItem = productModalItem.item;
+              const idToFetch = editedItem?.public_id || editedItem?.id;
               setProductModalItem({ open: false, item: null });
               setRefreshTrigger(n => n + 1);
-              if (editedId) {
+              if (idToFetch) {
                 try {
-                  const fresh = await api.getProduct(editedId);
+                  const fresh = await api.getProduct(idToFetch);
                   if (fresh) {
-                    setAllStoreProducts(prev => prev.map(p => p.id === fresh.id ? { ...p, ...fresh } : p));
-                    setViewingProduct(prev => (prev && (prev.id === fresh.id || prev.public_id === fresh.public_id)) ? { ...prev, ...fresh } : prev);
+                    setAllStoreProducts(prev => prev.map(p => (p.id === fresh.id || p.public_id === fresh.public_id) ? { ...p, ...fresh } : p));
+                    setViewingProduct(prev => (prev && (prev.id === fresh.id || prev.public_id === fresh.public_id || prev.sku === fresh.sku)) ? { ...prev, ...fresh } : prev);
                   }
                 } catch {}
               }

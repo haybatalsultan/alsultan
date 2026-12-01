@@ -296,13 +296,15 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({
                     </div>
                     <div>
                       <span className="block text-[10px] text-[#8C8275]">الوزن</span>
-                      <span className="font-bold text-[#26221C]">{p.weight_g} g</span>
+                      <span className="font-bold text-[#26221C]">
+                        {p.weight_g !== null && p.weight_g !== undefined && p.weight_g !== '' && Number(p.weight_g) > 0 ? `${p.weight_g} g` : '-'}
+                      </span>
                     </div>
                   </div>
 
                   <div className="text-xs text-[#746A5D] mt-2.5 space-y-0.5">
-                    <p><span className="text-[#9E9485]">القصة:</span> {p.shape} | <span className="text-[#9E9485]">الكركوشة:</span> {p.tassel_type}</p>
-                    <p><span className="text-[#9E9485]">المنشأ:</span> {p.origin} ({p.color})</p>
+                    <p><span className="text-[#9E9485]">القصة:</span> {p.shape || '-'} | <span className="text-[#9E9485]">الكركوشة:</span> {p.tassel_type || '-'}</p>
+                    <p><span className="text-[#9E9485]">المنشأ:</span> {p.origin || '-'} {p.color ? `(${p.color})` : ''}</p>
                   </div>
 
                   {/* Cost & Profit Row (Visible only for authorized roles: OWNER, ACCOUNTANT, SUPERVISOR) */}

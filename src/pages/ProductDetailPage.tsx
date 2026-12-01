@@ -559,18 +559,30 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
                 <div className="p-3 bg-white rounded-xl border border-[#EADBCE]">
                   <span className="block text-[11px] text-[#8C8275] mb-0.5">عدد الخرز</span>
-                  <span className="font-black text-[#26221C] text-sm">{product.bead_count} حبة</span>
+                  <span className="font-black text-[#26221C] text-sm">
+                    {product.bead_count !== null && product.bead_count !== undefined && product.bead_count !== '' && Number(product.bead_count) > 0
+                      ? `${product.bead_count} حبة`
+                      : '-'}
+                  </span>
                 </div>
                 <div className="p-3 bg-white rounded-xl border border-[#EADBCE]">
                   <span className="block text-[11px] text-[#8C8275] mb-0.5">مقاس الخرزة</span>
                   <span className="font-black text-[#26221C] text-sm">
-                  {product.bead_size_mm}
-                  {String(product.bead_size_mm).toLowerCase().includes('mm') || String(product.bead_size_mm).includes('ملم') ? '' : ' mm'}
-                </span>
+                    {product.bead_size_mm && String(product.bead_size_mm).trim() ? (
+                      <>
+                        {product.bead_size_mm}
+                        {String(product.bead_size_mm).toLowerCase().includes('mm') || String(product.bead_size_mm).includes('ملم') ? '' : ' mm'}
+                      </>
+                    ) : '-'}
+                  </span>
                 </div>
                 <div className="p-3 bg-white rounded-xl border border-[#EADBCE]">
                   <span className="block text-[11px] text-[#8C8275] mb-0.5">الوزن الصافي</span>
-                  <span className="font-black text-[#26221C] text-sm">{product.weight_g} g</span>
+                  <span className="font-black text-[#26221C] text-sm">
+                    {product.weight_g !== null && product.weight_g !== undefined && product.weight_g !== '' && Number(product.weight_g) > 0
+                      ? `${product.weight_g} g`
+                      : '-'}
+                  </span>
                 </div>
               </div>
 
@@ -707,38 +719,86 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <tbody className="divide-y divide-[#EFE7D8]">
                 <tr className="bg-[#FAF7F2]">
                   <td className="py-3 px-4 sm:px-6 font-bold text-[#746A5D] w-1/3">الخامة / المادة</td>
-                  <td className="py-3 px-4 sm:px-6 font-black text-[#26221C]">{product.material_name_ar || 'خامة طبيعية نادرة'}</td>
+                  <td className="py-3 px-4 sm:px-6 font-black text-[#26221C]">
+                    {product.material_name_ar && product.material_name_ar.trim() ? (
+                      product.material_name_ar
+                    ) : (
+                      <span className="text-[#A09587] font-normal italic">غير محدد</span>
+                    )}
+                  </td>
                 </tr>
                 <tr className="bg-white">
                   <td className="py-3 px-4 sm:px-6 font-bold text-[#746A5D]">عدد الخرز (Bead Count)</td>
-                  <td className="py-3 px-4 sm:px-6 font-bold text-[#26221C] font-mono">{product.bead_count} حبة</td>
+                  <td className="py-3 px-4 sm:px-6 font-bold text-[#26221C] font-mono">
+                    {product.bead_count !== null && product.bead_count !== undefined && product.bead_count !== '' && Number(product.bead_count) > 0 ? (
+                      `${product.bead_count} حبة`
+                    ) : (
+                      <span className="text-[#A09587] font-normal italic font-sans">غير محدد</span>
+                    )}
+                  </td>
                 </tr>
                 <tr className="bg-[#FAF7F2]">
                   <td className="py-3 px-4 sm:px-6 font-bold text-[#746A5D]">قياس قطر الخرزة (Size mm)</td>
                   <td className="py-3 px-4 sm:px-6 font-bold text-[#26221C] font-mono">
-                    {product.bead_size_mm}
-                    {String(product.bead_size_mm).toLowerCase().includes('mm') || String(product.bead_size_mm).includes('ملم') || String(product.bead_size_mm).includes('مليمتر') ? '' : ' مليمتر'}
+                    {product.bead_size_mm && String(product.bead_size_mm).trim() ? (
+                      <>
+                        {product.bead_size_mm}
+                        {String(product.bead_size_mm).toLowerCase().includes('mm') || String(product.bead_size_mm).includes('ملم') || String(product.bead_size_mm).includes('مليمتر') ? '' : ' مليمتر'}
+                      </>
+                    ) : (
+                      <span className="text-[#A09587] font-normal italic font-sans">غير محدد</span>
+                    )}
                   </td>
                 </tr>
                 <tr className="bg-white">
                   <td className="py-3 px-4 sm:px-6 font-bold text-[#746A5D]">الوزن الصافي الإجمالي (Weight)</td>
-                  <td className="py-3 px-4 sm:px-6 font-bold text-[#26221C] font-mono">{product.weight_g} جرام</td>
+                  <td className="py-3 px-4 sm:px-6 font-bold text-[#26221C] font-mono">
+                    {product.weight_g !== null && product.weight_g !== undefined && product.weight_g !== '' && Number(product.weight_g) > 0 ? (
+                      `${product.weight_g} جرام`
+                    ) : (
+                      <span className="text-[#A09587] font-normal italic font-sans">غير محدد</span>
+                    )}
+                  </td>
                 </tr>
                 <tr className="bg-[#FAF7F2]">
                   <td className="py-3 px-4 sm:px-6 font-bold text-[#746A5D]">قصة وشكل الخراطة (Shape)</td>
-                  <td className="py-3 px-4 sm:px-6 font-bold text-[#26221C]">{product.shape || 'برميلي ملكي'}</td>
+                  <td className="py-3 px-4 sm:px-6 font-bold text-[#26221C]">
+                    {product.shape && product.shape.trim() ? (
+                      product.shape
+                    ) : (
+                      <span className="text-[#A09587] font-normal italic">غير محدد</span>
+                    )}
+                  </td>
                 </tr>
                 <tr className="bg-white">
                   <td className="py-3 px-4 sm:px-6 font-bold text-[#746A5D]">الكركوشة والشاهد (Tassel)</td>
-                  <td className="py-3 px-4 sm:px-6 font-bold text-[#26221C]">{product.tassel_type || 'فضة كازازية عيار 1000'}</td>
+                  <td className="py-3 px-4 sm:px-6 font-bold text-[#26221C]">
+                    {product.tassel_type && product.tassel_type.trim() ? (
+                      product.tassel_type
+                    ) : (
+                      <span className="text-[#A09587] font-normal italic">غير محدد</span>
+                    )}
+                  </td>
                 </tr>
                 <tr className="bg-[#FAF7F2]">
                   <td className="py-3 px-4 sm:px-6 font-bold text-[#746A5D]">بلد المنشأ (Origin)</td>
-                  <td className="py-3 px-4 sm:px-6 font-bold text-[#26221C]">{product.origin || 'أوروبا / البلطيق'}</td>
+                  <td className="py-3 px-4 sm:px-6 font-bold text-[#26221C]">
+                    {product.origin && product.origin.trim() ? (
+                      product.origin
+                    ) : (
+                      <span className="text-[#A09587] font-normal italic">غير محدد</span>
+                    )}
+                  </td>
                 </tr>
                 <tr className="bg-white">
                   <td className="py-3 px-4 sm:px-6 font-bold text-[#746A5D]">اللون ودرجة التعريق (Patina)</td>
-                  <td className="py-3 px-4 sm:px-6 font-bold text-[#26221C]">{product.color || 'أصفر ملكي معرق طبيعي'}</td>
+                  <td className="py-3 px-4 sm:px-6 font-bold text-[#26221C]">
+                    {product.color && product.color.trim() ? (
+                      product.color
+                    ) : (
+                      <span className="text-[#A09587] font-normal italic">غير محدد</span>
+                    )}
+                  </td>
                 </tr>
                 <tr className="bg-[#FAF7F2]">
                   <td className="py-3 px-4 sm:px-6 font-bold text-[#746A5D]">شهادة الفحص المخبري</td>

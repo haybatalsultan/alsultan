@@ -66,37 +66,68 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     api.getCategories().then((cats) => {
       if (Array.isArray(cats) && cats.length > 0) {
         setCategoryList(cats);
-        if (!product && (!categoryId || !cats.some(c => c.id === categoryId))) {
-          setCategoryId(cats[0].id);
-        }
       }
     }).catch(() => {});
 
     api.getMaterials().then((mats) => {
       if (Array.isArray(mats) && mats.length > 0) {
         setMaterialList(mats);
-        if (!product && (!materialId || !mats.some(m => m.id === materialId))) {
-          setMaterialId(mats[0].id);
-        }
       }
     }).catch(() => {});
   }, []);
 
   const [nameAr, setNameAr] = useState(product?.name_ar || '');
   const [nameEn, setNameEn] = useState(product?.name_en || '');
-  const [categoryId, setCategoryId] = useState(product?.category_id || categories[0]?.id || 1);
-  const [materialId, setMaterialId] = useState(product?.material_id || materials[0]?.id || 1);
-  const [origin, setOrigin] = useState(product?.origin || 'بولندا / بحر البلطيق');
-  const [color, setColor] = useState(product?.color || 'أصفر معرق');
-  const [beadCount, setBeadCount] = useState(product?.bead_count || 33);
-  const [beadSizeMm, setBeadSizeMm] = useState<string>(product?.bead_size_mm !== undefined && product?.bead_size_mm !== null ? String(product.bead_size_mm) : '11×13');
-  const [weightG, setWeightG] = useState(product?.weight_g || 45.0);
-  const [shape, setShape] = useState(product?.shape || 'برميلي');
-  const [tasselType, setTasselType] = useState(product?.tassel_type || 'فضة كازازية عيار 1000');
-  const [costPrice, setCostPrice] = useState(product?.cost_price || 1200);
-  const [sellingPrice, setSellingPrice] = useState(product?.selling_price || 2400);
+  const [categoryId, setCategoryId] = useState<number | ''>(product?.category_id || '');
+  const [materialId, setMaterialId] = useState<number | ''>(product?.material_id || '');
+  const [origin, setOrigin] = useState(product?.origin || '');
+  const [color, setColor] = useState(product?.color || '');
+  const [beadCount, setBeadCount] = useState<string>(product?.bead_count !== undefined && product?.bead_count !== null ? String(product.bead_count) : '');
+  const [beadSizeMm, setBeadSizeMm] = useState<string>(product?.bead_size_mm !== undefined && product?.bead_size_mm !== null ? String(product.bead_size_mm) : '');
+  const [weightG, setWeightG] = useState<string>(product?.weight_g !== undefined && product?.weight_g !== null ? String(product.weight_g) : '');
+  const [shape, setShape] = useState(product?.shape || '');
+  const [tasselType, setTasselType] = useState(product?.tassel_type || '');
+  const [costPrice, setCostPrice] = useState<string>(product?.cost_price !== undefined && product?.cost_price !== null ? String(product.cost_price) : '');
+  const [sellingPrice, setSellingPrice] = useState<string>(product?.selling_price !== undefined && product?.selling_price !== null ? String(product.selling_price) : '');
   const [verificationStatus, setVerificationStatus] = useState<VerificationStatus>(product?.verification_status || 'NONE');
   const [certificateNumber, setCertificateNumber] = useState(product?.certificate_number || '');
+
+  // Synchronize internal state whenever product prop updates
+  useEffect(() => {
+    if (product) {
+      setNameAr(product.name_ar || '');
+      setNameEn(product.name_en || '');
+      setCategoryId(product.category_id || '');
+      setMaterialId(product.material_id || '');
+      setOrigin(product.origin || '');
+      setColor(product.color || '');
+      setBeadCount(product.bead_count !== undefined && product.bead_count !== null ? String(product.bead_count) : '');
+      setBeadSizeMm(product.bead_size_mm !== undefined && product.bead_size_mm !== null ? String(product.bead_size_mm) : '');
+      setWeightG(product.weight_g !== undefined && product.weight_g !== null ? String(product.weight_g) : '');
+      setShape(product.shape || '');
+      setTasselType(product.tassel_type || '');
+      setCostPrice(product.cost_price !== undefined && product.cost_price !== null ? String(product.cost_price) : '');
+      setSellingPrice(product.selling_price !== undefined && product.selling_price !== null ? String(product.selling_price) : '');
+      setVerificationStatus(product.verification_status || 'NONE');
+      setCertificateNumber(product.certificate_number || '');
+
+      let sec: string[] = [];
+      try {
+        if (product.secondary_images) {
+          sec = typeof product.secondary_images === 'string'
+            ? JSON.parse(product.secondary_images)
+            : product.secondary_images;
+        }
+      } catch {
+        sec = [];
+      }
+      setImageSlots([
+        { url: product.image_url || '/branding/hero-amber.jpg', isUploading: false },
+        { url: sec[0] || '', isUploading: false },
+        { url: sec[1] || '', isUploading: false }
+      ]);
+    }
+  }, [product]);
 
   // 3 Images Slots State (Primary + 2 Secondary)
   const [imageSlots, setImageSlots] = useState<ImageSlotState[]>(() => {
@@ -194,7 +225,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nameAr.trim() || !sellingPrice) {
+    if (!nameAr.trim() || !sellingPrice || isNaN(Number(sellingPrice))) {
       toast.warning('يرجى كتابة اسم المسبحة وسعر البيع');
       return;
     }
@@ -206,20 +237,25 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
     setSubmitting(true);
     try {
+      const parsedBeadCount = beadCount !== '' && beadCount !== null && !isNaN(Number(beadCount)) ? Number(beadCount) : null;
+      const parsedWeightG = weightG !== '' && weightG !== null && !isNaN(Number(weightG)) ? Number(weightG) : null;
+      const parsedCostPrice = costPrice !== '' && costPrice !== null && !isNaN(Number(costPrice)) ? Number(costPrice) : 0;
+      const parsedSellingPrice = Number(sellingPrice);
+
       const payload = {
         name_ar: nameAr.trim(),
         name_en: nameEn.trim(),
-        category_id: categoryId,
-        material_id: materialId,
+        category_id: categoryId ? Number(categoryId) : null,
+        material_id: materialId ? Number(materialId) : null,
         origin: origin.trim(),
         color: color.trim(),
-        bead_count: Number(beadCount),
-        bead_size_mm: String(beadSizeMm).trim() || '11×13',
-        weight_g: Number(weightG),
+        bead_count: parsedBeadCount,
+        bead_size_mm: beadSizeMm.trim(),
+        weight_g: parsedWeightG,
         shape: shape.trim(),
         tassel_type: tasselType.trim(),
-        cost_price: Number(costPrice),
-        selling_price: Number(sellingPrice),
+        cost_price: parsedCostPrice,
+        selling_price: parsedSellingPrice,
         verification_status: verificationStatus,
         certificate_number: certificateNumber.trim(),
         image_url: primaryImage,
@@ -303,7 +339,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-semibold text-[#4B4338]">التصنيف *</label>
+                <label className="block text-xs font-semibold text-[#4B4338]">التصنيف (اختياري)</label>
                 <button
                   type="button"
                   onClick={() => setIsCategoryManagerOpen(true)}
@@ -316,21 +352,23 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               </div>
               <select
                 value={categoryId}
-                onChange={(e) => setCategoryId(Number(e.target.value))}
+                onChange={(e) => setCategoryId(e.target.value ? Number(e.target.value) : '')}
                 className="w-full bg-[#FAF7F2] border border-[#D8CCA8] rounded-xl px-3 py-2 text-sm text-[#26221C] focus:outline-none focus:border-[#C9972B]"
               >
+                <option value="">-- بدون تحديد تصنيف (اختياري) --</option>
                 {categoryList.map((c) => (
                   <option key={c.id} value={c.id}>{c.name_ar}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#4B4338] mb-1">الخامة الأصلية *</label>
+              <label className="block text-xs font-semibold text-[#4B4338] mb-1">الخامة الأصلية (اختياري)</label>
               <select
                 value={materialId}
-                onChange={(e) => setMaterialId(Number(e.target.value))}
+                onChange={(e) => setMaterialId(e.target.value ? Number(e.target.value) : '')}
                 className="w-full bg-[#FAF7F2] border border-[#D8CCA8] rounded-xl px-3 py-2 text-sm text-[#26221C] focus:outline-none focus:border-[#C9972B]"
               >
+                <option value="">-- بدون تحديد خامة (اختياري) --</option>
                 {materialList.map((m) => (
                   <option key={m.id} value={m.id}>{m.name_ar}</option>
                 ))}
@@ -342,49 +380,51 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EBE3D5] space-y-3">
             <h4 className="text-xs font-bold text-[#9A6817] uppercase tracking-wide flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-[#C9972B]" />
-              المواصفات الفنية للخرز والكركوشة
+              المواصفات الفنية للخرز والكركوشة (جميعها اختيارية)
             </h4>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#4B4338] mb-1">عدد الخرز</label>
+                <label className="block text-[11px] font-semibold text-[#4B4338] mb-1">عدد الخرز (اختياري)</label>
                 <input
                   type="number"
+                  placeholder="مثال: 33 أو 45 (اختياري)"
                   value={beadCount}
-                  onChange={(e) => setBeadCount(Number(e.target.value))}
+                  onChange={(e) => setBeadCount(e.target.value)}
                   className="w-full bg-white border border-[#D8CCA8] rounded-lg px-2.5 py-1.5 text-xs text-[#26221C]"
                 />
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-[#4B4338] mb-1">
-                  قياس الخرز (حقل نصي: حروف وأرقام ورموز مثل 11×13)
+                  قياس الخرز (اختياري: حروف وأرقام)
                 </label>
                 <input
                   type="text"
                   dir="auto"
-                  placeholder="مثال: 11×13 أو 12x14 أو 10.5 ملم"
+                  placeholder="مثال: 11×13 أو 12x14 أو 10 ملم"
                   value={beadSizeMm}
                   onChange={(e) => setBeadSizeMm(e.target.value)}
                   className="w-full bg-white border border-[#D8CCA8] rounded-lg px-2.5 py-1.5 text-xs text-[#26221C] focus:border-[#C9972B] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#4B4338] mb-1">الوزن الصافي (جرام)</label>
+                <label className="block text-[11px] font-semibold text-[#4B4338] mb-1">الوزن الصافي (جرام - اختياري)</label>
                 <input
                   type="number"
                   step="0.1"
+                  placeholder="مثال: 45.0 (اختياري)"
                   value={weightG}
-                  onChange={(e) => setWeightG(Number(e.target.value))}
+                  onChange={(e) => setWeightG(e.target.value)}
                   className="w-full bg-white border border-[#D8CCA8] rounded-lg px-2.5 py-1.5 text-xs text-[#26221C]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#4B4338] mb-1">قصة وشكل الخرزة</label>
+                <label className="block text-[11px] font-semibold text-[#4B4338] mb-1">قصة وشكل الخرزة (اختياري)</label>
                 <input
                   type="text"
                   value={shape}
                   onChange={(e) => setShape(e.target.value)}
-                  placeholder="برميلي، كروي، ذروي"
+                  placeholder="برميلي، كروي، ذروي (اختياري)"
                   className="w-full bg-white border border-[#D8CCA8] rounded-lg px-2.5 py-1.5 text-xs text-[#26221C]"
                 />
               </div>
@@ -392,32 +432,32 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#4B4338] mb-1">نوع الكركوشة والشاهد</label>
+                <label className="block text-[11px] font-semibold text-[#4B4338] mb-1">نوع الكركوشة والشاهد (اختياري)</label>
                 <input
                   type="text"
                   value={tasselType}
                   onChange={(e) => setTasselType(e.target.value)}
-                  placeholder="فضة 1000، كازازية، حرير"
+                  placeholder="فضة 1000، كازازية، حرير (اختياري)"
                   className="w-full bg-white border border-[#D8CCA8] rounded-lg px-2.5 py-1.5 text-xs text-[#26221C]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#4B4338] mb-1">المنشأ / المصدر</label>
+                <label className="block text-[11px] font-semibold text-[#4B4338] mb-1">المنشأ / المصدر (اختياري)</label>
                 <input
                   type="text"
                   value={origin}
                   onChange={(e) => setOrigin(e.target.value)}
-                  placeholder="بولندا، ألمانيا، تركيا"
+                  placeholder="بولندا، ألمانيا، تركيا (اختياري)"
                   className="w-full bg-white border border-[#D8CCA8] rounded-lg px-2.5 py-1.5 text-xs text-[#26221C]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#4B4338] mb-1">اللون / العروق</label>
+                <label className="block text-[11px] font-semibold text-[#4B4338] mb-1">اللون / العروق (اختياري)</label>
                 <input
                   type="text"
                   value={color}
                   onChange={(e) => setColor(e.target.value)}
-                  placeholder="أصفر زبدي، كبدي شفاف"
+                  placeholder="أصفر زبدي، كبدي شفاف (اختياري)"
                   className="w-full bg-white border border-[#D8CCA8] rounded-lg px-2.5 py-1.5 text-xs text-[#26221C]"
                 />
               </div>
@@ -427,11 +467,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           {/* 3. Pricing & Verification */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#4B4338] mb-1">سعر التكلفة (درهم)</label>
+              <label className="block text-xs font-semibold text-[#4B4338] mb-1">سعر التكلفة (درهم - اختياري)</label>
               <input
                 type="number"
+                placeholder="سعر التكلفة (اختياري)"
                 value={costPrice}
-                onChange={(e) => setCostPrice(Number(e.target.value))}
+                onChange={(e) => setCostPrice(e.target.value)}
                 className="w-full bg-[#FAF7F2] border border-[#D8CCA8] rounded-xl px-3 py-2 text-sm text-[#26221C] focus:outline-none focus:border-[#C9972B]"
               />
             </div>
@@ -440,8 +481,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               <input
                 type="number"
                 required
+                placeholder="سعر البيع المعروض"
                 value={sellingPrice}
-                onChange={(e) => setSellingPrice(Number(e.target.value))}
+                onChange={(e) => setSellingPrice(e.target.value)}
                 className="w-full bg-[#FAF7F2] border border-[#D8CCA8] rounded-xl px-3 py-2 text-sm font-bold text-[#9A6817] focus:outline-none focus:border-[#C9972B]"
               />
             </div>
