@@ -278,30 +278,31 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Left: Customer/Admin Actions */}
         <div className="flex items-center gap-2 sm:gap-3">
-          {/* Mobile Menu Compact Button (Visible on screens < lg) */}
-          {portalMode === 'storefront' && (
+          {/* Mobile Menu Compact Button (Icon-only on mobile < md, labeled on md..lg) */}
+          {(portalMode === 'storefront' || portalMode === 'wholesale') && (
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="lg:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAF4E8] text-[#9A6817] hover:bg-[#F3E7CE] border border-[#E4D5B8] transition text-xs font-bold active:scale-95 cursor-pointer shadow-2xs"
-              aria-label="قائمة التنقل المدمجة"
+              className="lg:hidden relative w-10 h-10 md:w-auto md:h-auto md:px-3 md:py-1.5 rounded-full bg-[#FAF4E8] text-[#9A6817] hover:bg-[#F3E7CE] border border-[#E4D5B8] flex items-center justify-center gap-1.5 transition text-xs font-bold active:scale-95 cursor-pointer shadow-2xs"
+              aria-label={isMobileMenuOpen ? 'إغلاق القائمة' : 'القائمة'}
+              title={isMobileMenuOpen ? 'إغلاق القائمة' : 'القائمة'}
             >
               {isMobileMenuOpen ? (
                 <>
-                  <X className="w-4 h-4 text-[#9A6817]" />
-                  <span>إغلاق</span>
+                  <X className="w-5 h-5 md:w-4 md:h-4 text-[#9A6817]" />
+                  <span className="hidden md:inline">إغلاق</span>
                 </>
               ) : (
                 <>
-                  <Menu className="w-4 h-4 text-[#C9972B]" />
-                  <span>القائمة</span>
+                  <Menu className="w-5 h-5 md:w-4 md:h-4 text-[#C9972B]" />
+                  <span className="hidden md:inline">القائمة</span>
                 </>
               )}
             </button>
           )}
 
           {portalMode !== 'admin' ? (
-            <>
+            <div className="hidden md:flex items-center gap-2 sm:gap-3">
               {portalMode === 'storefront' && (
                 <button
                   onClick={() => {
@@ -427,7 +428,7 @@ export const Header: React.FC<HeaderProps> = ({
                   </button>
                 </>
               )}
-            </>
+            </div>
           ) : (
             /* Staff/Admin User Profile Info & Logout */
             <div className="flex items-center gap-3">
@@ -463,48 +464,171 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Collapsible Mobile Dropdown Navigation Menu */}
-      {portalMode === 'storefront' && isMobileMenuOpen && (
-        <div className="lg:hidden border-t border-[#EBE3D5] bg-gradient-to-b from-white via-[#FCFAF7] to-[#F7F2E9] shadow-xl animate-in slide-in-from-top-2 duration-200">
-          <div className="max-w-7xl mx-auto px-4 py-3.5 space-y-2.5">
-            <div className="grid grid-cols-2 gap-2 pb-2.5 border-b border-[#EADBCE]/70">
-              {storefrontMenuItems.map((item) => {
-                const isActive = activeMenuItem === item.id;
-                return (
+      {(portalMode === 'storefront' || portalMode === 'wholesale') && isMobileMenuOpen && (
+        <div className="lg:hidden border-t border-[#EBE3D5] bg-gradient-to-b from-white via-[#FCFAF7] to-[#F7F2E9] shadow-xl animate-in slide-in-from-top-2 duration-200 max-h-[80vh] overflow-y-auto">
+          <div className="max-w-7xl mx-auto px-4 py-3.5 space-y-3">
+            {/* Consolidated Top Header Actions (Mobile Only < md) */}
+            <div className="md:hidden space-y-2.5 pb-3 border-b border-[#EADBCE]/70">
+              {portalMode === 'storefront' && (
+                <div className="grid grid-cols-3 gap-2">
                   <button
-                    key={item.id}
+                    type="button"
                     onClick={() => {
-                      handleMenuItemClick(item);
                       setIsMobileMenuOpen(false);
+                      const el = document.getElementById('products');
+                      if (el) el.scrollIntoView({ behavior: 'smooth' });
                     }}
-                    className={`flex items-center gap-2 py-2.5 px-3 rounded-2xl text-xs font-bold transition text-right cursor-pointer ${
-                      isActive
-                        ? 'bg-[#26221C] text-[#E2B84B] shadow-sm'
-                        : item.id === 'b2b'
-                        ? 'text-[#9A6817] bg-[#FAF4E8] hover:bg-[#F3E7CE] border border-[#E4D5B8]'
-                        : 'text-[#3D352E] hover:text-[#C9972B] hover:bg-white bg-white/80 border border-[#EBE3D5]'
-                    }`}
+                    className="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-2xl bg-white border border-[#EBE3D5] text-xs font-bold text-[#2B241B] hover:text-[#C9972B] active:scale-95 transition cursor-pointer"
                   >
-                    <span className="w-6 h-6 rounded-xl bg-[#F4EEE3] text-xs flex items-center justify-center shrink-0 border border-[#E8DEC8]">
-                      {item.icon}
-                    </span>
-                    <span className="truncate">{item.label}</span>
+                    <Search className="w-4 h-4 text-[#C9972B]" />
+                    <span>البحث</span>
                   </button>
-                );
-              })}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      const el = document.getElementById('products');
+                      if (el) el.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-2xl bg-white border border-[#EBE3D5] text-xs font-bold text-[#2B241B] hover:text-[#C9972B] active:scale-95 transition cursor-pointer"
+                  >
+                    <Heart className="w-4 h-4 text-[#C9972B]" />
+                    <span>المفضلة</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      if (onOpenCheckout) onOpenCheckout();
+                    }}
+                    className="relative flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-2xl bg-[#FAF4E8] border border-[#E4D5B8] text-xs font-bold text-[#9A6817] active:scale-95 transition cursor-pointer"
+                  >
+                    <ShoppingBag className="w-4 h-4 text-[#C9972B]" />
+                    <span>السلة</span>
+                    {cartCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#C9972B] text-white text-[10px] font-black leading-none">
+                        {cartCount}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              )}
+
+              {/* Customer / Merchant Account Actions inside Mobile Menu */}
+              {customerUser ? (
+                <div className="bg-white border border-[#EBE3D5] rounded-2xl p-3 space-y-2">
+                  <div className="flex items-center justify-between border-b border-[#F5EFE6] pb-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="w-8 h-8 rounded-full bg-[#FAF4E8] border border-[#E4D5B8] flex items-center justify-center shrink-0">
+                        <UserIcon className="w-4 h-4 text-[#9A6817]" />
+                      </div>
+                      <div className="min-w-0">
+                        {customerUser.company_name && (
+                          <p className="text-[10px] text-[#9A6817] font-bold truncate">🏛️ {customerUser.company_name}</p>
+                        )}
+                        <p className="text-xs font-bold text-[#26221C] truncate">{customerUser.full_name}</p>
+                        <p className="text-[10px] text-[#8C8275] truncate">{customerUser.phone || customerUser.email}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMobileMenuOpen(false);
+                        if (onOpenCustomerOrders) onOpenCustomerOrders();
+                      }}
+                      className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-[#FAF7F2] border border-[#EBE3D5] text-[11px] font-bold text-[#4B4338] cursor-pointer"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5 text-[#C9972B]" />
+                      <span>سجل الطلبات</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMobileMenuOpen(false);
+                        if (onCustomerLogout) onCustomerLogout();
+                      }}
+                      className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-bold text-rose-600 cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>تسجيل الخروج</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    if (onOpenCustomerAuth) onOpenCustomerAuth();
+                  }}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl bg-[#26221C] text-[#E2B84B] text-xs font-bold shadow-xs active:scale-98 transition cursor-pointer"
+                >
+                  <UserIcon className="w-4 h-4" />
+                  <span>تسجيل الدخول / حساب عميل</span>
+                </button>
+              )}
             </div>
+
+            {portalMode === 'storefront' && (
+              <div className="grid grid-cols-2 gap-2 pb-2.5 border-b border-[#EADBCE]/70">
+                {storefrontMenuItems.map((item) => {
+                  const isActive = activeMenuItem === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        handleMenuItemClick(item);
+                        setIsMobileMenuOpen(false);
+                      }}
+                      className={`flex items-center gap-2 py-2.5 px-3 rounded-2xl text-xs font-bold transition text-right cursor-pointer ${
+                        isActive
+                          ? 'bg-[#26221C] text-[#E2B84B] shadow-sm'
+                          : item.id === 'b2b'
+                          ? 'text-[#9A6817] bg-[#FAF4E8] hover:bg-[#F3E7CE] border border-[#E4D5B8]'
+                          : 'text-[#3D352E] hover:text-[#C9972B] hover:bg-white bg-white/80 border border-[#EBE3D5]'
+                      }`}
+                    >
+                      <span className="w-6 h-6 rounded-xl bg-[#F4EEE3] text-xs flex items-center justify-center shrink-0 border border-[#E8DEC8]">
+                        {item.icon}
+                      </span>
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Quick Mobile Shortcuts */}
             <div className="flex items-center justify-between text-xs pt-1 px-1 text-[#746A5D]">
-              <button
-                onClick={() => {
-                  onNavigatePortal('wholesale');
-                  setIsMobileMenuOpen(false);
-                }}
-                className="flex items-center gap-1 font-bold text-[#9A6817] hover:underline cursor-pointer"
-              >
-                <Building2 className="w-3.5 h-3.5 text-[#C9972B]" />
-                <span>بوابة تجار الجملة B2B</span>
-              </button>
+              {portalMode === 'storefront' ? (
+                <button
+                  onClick={() => {
+                    onNavigatePortal('wholesale');
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="flex items-center gap-1 font-bold text-[#9A6817] hover:underline cursor-pointer"
+                >
+                  <Building2 className="w-3.5 h-3.5 text-[#C9972B]" />
+                  <span>بوابة تجار الجملة B2B</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    onNavigatePortal('storefront');
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="flex items-center gap-1 font-bold text-[#26221C] hover:underline cursor-pointer"
+                >
+                  <ArrowRight className="w-3.5 h-3.5 text-[#C9972B]" />
+                  <span>العودة لمتجر التجزئة</span>
+                </button>
+              )}
 
               <button
                 onClick={() => {
