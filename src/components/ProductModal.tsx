@@ -23,7 +23,7 @@ interface ProductModalProps {
   categories: Category[];
   materials: Material[];
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (savedProduct?: Product) => void;
   userName?: string;
 }
 
@@ -92,42 +92,51 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [verificationStatus, setVerificationStatus] = useState<VerificationStatus>(product?.verification_status || 'NONE');
   const [certificateNumber, setCertificateNumber] = useState(product?.certificate_number || '');
 
-  // Synchronize internal state whenever product prop updates
-  useEffect(() => {
-    if (product) {
-      setNameAr(product.name_ar || '');
-      setNameEn(product.name_en || '');
-      setCategoryId(product.category_id || '');
-      setMaterialId(product.material_id || '');
-      setOrigin(product.origin || '');
-      setColor(product.color || '');
-      setBeadCount(product.bead_count !== undefined && product.bead_count !== null ? String(product.bead_count) : '');
-      setBeadSizeMm(product.bead_size_mm !== undefined && product.bead_size_mm !== null ? String(product.bead_size_mm) : '');
-      setWeightG(product.weight_g !== undefined && product.weight_g !== null ? String(product.weight_g) : '');
-      setShape(product.shape || '');
-      setTasselType(product.tassel_type || '');
-      setCostPrice(product.cost_price !== undefined && product.cost_price !== null ? String(product.cost_price) : '');
-      setSellingPrice(product.selling_price !== undefined && product.selling_price !== null ? String(product.selling_price) : '');
-      setVerificationStatus(product.verification_status || 'NONE');
-      setCertificateNumber(product.certificate_number || '');
+  const applyProductToForm = (p: Product) => {
+    setNameAr(p.name_ar || '');
+    setNameEn(p.name_en || '');
+    setCategoryId(p.category_id || '');
+    setMaterialId(p.material_id || '');
+    setOrigin(p.origin || '');
+    setColor(p.color || '');
+    setBeadCount(p.bead_count !== undefined && p.bead_count !== null ? String(p.bead_count) : '');
+    setBeadSizeMm(p.bead_size_mm !== undefined && p.bead_size_mm !== null ? String(p.bead_size_mm) : '');
+    setWeightG(p.weight_g !== undefined && p.weight_g !== null ? String(p.weight_g) : '');
+    setShape(p.shape || '');
+    setTasselType(p.tassel_type || '');
+    setCostPrice(p.cost_price !== undefined && p.cost_price !== null ? String(p.cost_price) : '');
+    setSellingPrice(p.selling_price !== undefined && p.selling_price !== null ? String(p.selling_price) : '');
+    setVerificationStatus(p.verification_status || 'NONE');
+    setCertificateNumber(p.certificate_number || '');
 
-      let sec: string[] = [];
-      try {
-        if (product.secondary_images) {
-          sec = typeof product.secondary_images === 'string'
-            ? JSON.parse(product.secondary_images)
-            : product.secondary_images;
-        }
-      } catch {
-        sec = [];
+    let sec: string[] = [];
+    try {
+      if (p.secondary_images) {
+        sec = typeof p.secondary_images === 'string'
+          ? JSON.parse(p.secondary_images)
+          : p.secondary_images;
       }
-      setImageSlots([
-        { url: product.image_url || '/branding/hero-amber.jpg', isUploading: false },
-        { url: sec[0] || '', isUploading: false },
-        { url: sec[1] || '', isUploading: false }
-      ]);
+    } catch {
+      sec = [];
     }
-  }, [product]);
+    setImageSlots([
+      { url: p.image_url || '/branding/hero-amber.jpg', isUploading: false },
+      { url: sec[0] || '', isUploading: false },
+      { url: sec[1] || '', isUploading: false }
+    ]);
+  };
+
+  // Synchronize internal state from fresh database record whenever product ID changes
+  useEffect(() => {
+    if (product?.id) {
+      applyProductToForm(product);
+      api.getProduct(product.id).then((fresh) => {
+        if (fresh && fresh.id) {
+          applyProductToForm(fresh);
+        }
+      }).catch(() => {});
+    }
+  }, [product?.id]);
 
   // 3 Images Slots State (Primary + 2 Secondary)
   const [imageSlots, setImageSlots] = useState<ImageSlotState[]>(() => {
@@ -263,14 +272,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         actor_name: userName || 'المالك'
       };
 
+      let savedProduct: Product | undefined;
       if (product) {
-        await api.updateProduct(product.id, payload);
+        savedProduct = await api.updateProduct(product.id, payload);
       } else {
-        await api.createProduct(payload);
+        savedProduct = await api.createProduct(payload);
       }
 
-      toast.success(product ? 'تم تحديث بيانات المسبحة بنجاح' : 'تم إضافة المسبحة الجديدة بنجاح للمخزون');
-      onSuccess();
+      toast.success(product ? 'تم حفظ التعديلات مباشرة في قاعدة البيانات بنجاح' : 'تم إضافة المسبحة الجديدة وحفظها في قاعدة البيانات');
+      onSuccess(savedProduct);
       onClose();
     } catch (err: any) {
       toast.error(err.response?.data?.error || 'حدث خطأ أثناء حفظ المسبحة');

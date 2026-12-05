@@ -1873,9 +1873,10 @@ app.get('/api/products', async (req, res) => {
       });
     }
 
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
+    res.setHeader('Surrogate-Control', 'no-store');
     res.json(products);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -2330,7 +2331,7 @@ app.put('/api/products/:id', requireAuth(['OWNER', 'ADMIN', 'SUPERVISOR', 'SALES
         category_id = ?, material_id = ?, origin = ?, color = ?,
         bead_count = ?, bead_size_mm = ?, weight_g = ?, shape = ?,
         tassel_type = ?, condition = ?, cost_price = ?, selling_price = ?,
-        discount_price = ?, status = ?, verification_status = ?, certificate_number = ?,
+        price_b2c = ?, discount_price = ?, status = ?, verification_status = ?, certificate_number = ?,
         image_url = ?, secondary_images = ?, updated_at = datetime('now', 'localtime')
       WHERE id = ?
     `, [
@@ -2350,6 +2351,7 @@ app.put('/api/products/:id', requireAuth(['OWNER', 'ADMIN', 'SUPERVISOR', 'SALES
       b.condition !== undefined ? b.condition : existing.condition,
       b.cost_price !== undefined ? (b.cost_price !== '' && b.cost_price !== null && !isNaN(Number(b.cost_price)) ? Number(b.cost_price) : 0) : existing.cost_price,
       b.selling_price !== undefined ? Number(b.selling_price) : existing.selling_price,
+      b.selling_price !== undefined ? Number(b.selling_price) : existing.price_b2c,
       b.discount_price !== undefined ? (b.discount_price ? Number(b.discount_price) : null) : existing.discount_price,
       b.status !== undefined ? b.status : existing.status,
       b.verification_status !== undefined ? b.verification_status : existing.verification_status,
@@ -2358,6 +2360,8 @@ app.put('/api/products/:id', requireAuth(['OWNER', 'ADMIN', 'SUPERVISOR', 'SALES
       secImagesToSave,
       existing.id
     ]);
+
+    try { await query('PRAGMA wal_checkpoint(PASSIVE);'); } catch (_) {}
 
     // Fetch the updated row fully joined with category and material names
     const updated = await queryOne(`

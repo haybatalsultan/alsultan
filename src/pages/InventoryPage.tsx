@@ -17,7 +17,7 @@ import {
   QrCode,
   FolderTree
 } from 'lucide-react';
-import { api } from '../lib/api';
+import { api, socket } from '../lib/api';
 import { toast } from '../utils/toast';
 import { Product, Category, Material, ProductStatus, User } from '../types';
 import { hasPermission } from '../lib/permissions';
@@ -62,6 +62,23 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({
 
   useEffect(() => {
     loadCatalog();
+
+    const handleProductUpdated = (updated: any) => {
+      if (!updated || !updated.id) return;
+      setProducts((prev) => prev.map((p) => (p.id === updated.id ? { ...p, ...updated } : p)));
+    };
+    const handleProductCreated = () => {
+      loadCatalog();
+    };
+
+    socket.on('product:updated', handleProductUpdated);
+    socket.on('product:specs_updated', handleProductUpdated);
+    socket.on('product:created', handleProductCreated);
+    return () => {
+      socket.off('product:updated', handleProductUpdated);
+      socket.off('product:specs_updated', handleProductUpdated);
+      socket.off('product:created', handleProductCreated);
+    };
   }, []);
 
   const loadCatalog = async () => {

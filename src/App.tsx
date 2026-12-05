@@ -599,10 +599,14 @@ export const App: React.FC = () => {
             materials={materials}
             userName={staffUser.full_name}
             onClose={() => setProductModalItem({ open: false, item: null })}
-            onSuccess={async () => {
-              const editedItem = productModalItem.item;
+            onSuccess={async (savedProduct) => {
+              const editedItem = savedProduct || productModalItem.item;
               const idToFetch = editedItem?.public_id || editedItem?.id;
               setProductModalItem({ open: false, item: null });
+              if (savedProduct && savedProduct.id) {
+                setAllStoreProducts(prev => prev.map(p => (p.id === savedProduct.id || p.public_id === savedProduct.public_id) ? { ...p, ...savedProduct } : p));
+                setViewingProduct(prev => (prev && (prev.id === savedProduct.id || prev.public_id === savedProduct.public_id || prev.sku === savedProduct.sku)) ? { ...prev, ...savedProduct } : prev);
+              }
               setRefreshTrigger(n => n + 1);
               if (idToFetch) {
                 try {
