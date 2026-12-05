@@ -573,6 +573,7 @@ export const App: React.FC = () => {
             {currentTab === 'storefront' && (
               <StorefrontPage
                 key={refreshTrigger}
+                categories={categories}
                 onOpenCheckout={(p) => setCheckoutProduct(p)}
                 onOpenCustomerAuth={() => setIsCustomerAuthOpen(true)}
                 onOpenCustomerOrders={() => setIsCustomerOrdersOpen(true)}
@@ -815,6 +816,7 @@ export const App: React.FC = () => {
             onReserveProduct={handleReserveProduct}
             activeCategoryFilter={storefrontFilterCategory}
             onCategoryFilterChange={setStorefrontFilterCategory}
+            categories={categories}
           />
         )}
       </main>

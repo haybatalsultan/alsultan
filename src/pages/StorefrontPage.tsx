@@ -26,9 +26,23 @@ import {
   Check
 } from 'lucide-react';
 import { api, socket } from '../lib/api';
-import { Product, Banner } from '../types';
+import { Product, Banner, Category } from '../types';
 import { toast } from '../utils/toast';
 import { HeroBannerSlider } from '../components/HeroBannerSlider';
+
+const getCategoryIcon = (cat: Category): string => {
+  const slug = (cat.slug || '').toLowerCase();
+  const name = (cat.name_ar || '').toLowerCase();
+  if (slug.includes('bakelite') || name.includes('بكلايت')) return '📿';
+  if (slug.includes('faturan') || name.includes('فاتوران')) return '🏺';
+  if (slug.includes('amber') || name.includes('كهرمان')) return '✨';
+  if (slug.includes('sandaloos') || name.includes('سندلوس') || name.includes('مستكة')) return '👑';
+  if (slug.includes('gemstone') || name.includes('أحجار') || name.includes('فيروز') || name.includes('عقيق')) return '💎';
+  if (slug.includes('wood') || name.includes('أخشاب') || name.includes('كوك') || name.includes('صندل')) return '🪵';
+  if (slug.includes('gift') || name.includes('هدايا') || name.includes('تحف')) return '🎁';
+  if (slug.includes('ivory') || name.includes('عاج')) return '⚜️';
+  return '🏷️';
+};
 
 interface StorefrontPageProps {
   onOpenCheckout: (product: Product) => void;
@@ -41,6 +55,7 @@ interface StorefrontPageProps {
   onReserveProduct?: (product: Product, durationMinutes?: number) => void;
   activeCategoryFilter?: string;
   onCategoryFilterChange?: (cat: string) => void;
+  categories?: Category[];
 }
 
 export const StorefrontPage: React.FC<StorefrontPageProps> = ({
@@ -53,12 +68,20 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
   reservationRemaining = 0,
   onReserveProduct,
   activeCategoryFilter = 'all',
-  onCategoryFilterChange
+  onCategoryFilterChange,
+  categories: initialCategories = []
 }) => {
   const [products, setProducts] = useState<Product[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
+  const [categoryList, setCategoryList] = useState<Category[]>(initialCategories);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    if (initialCategories && initialCategories.length > 0) {
+      setCategoryList(initialCategories);
+    }
+  }, [initialCategories]);
 
   // Price Range & Sorting Filters
   const [minPrice, setMinPrice] = useState<string>('');
@@ -118,8 +141,17 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
       );
     };
 
+    const handleCategoriesChanged = () => {
+      api.getCategories().then((cats) => {
+        if (Array.isArray(cats)) setCategoryList(cats);
+      }).catch(() => {});
+    };
+
     socket.on('product:updated', handleUpdate);
     socket.on('product:specs_updated', handleUpdate);
+    socket.on('category:created', handleCategoriesChanged);
+    socket.on('category:updated', handleCategoriesChanged);
+    socket.on('category:deleted', handleCategoriesChanged);
 
     const handleFocus = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
@@ -131,6 +163,9 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
     return () => {
       socket.off('product:updated', handleUpdate);
       socket.off('product:specs_updated', handleUpdate);
+      socket.off('category:created', handleCategoriesChanged);
+      socket.off('category:updated', handleCategoriesChanged);
+      socket.off('category:deleted', handleCategoriesChanged);
       window.removeEventListener('focus', handleFocus);
     };
   }, []);
@@ -138,12 +173,16 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
   const loadStore = async () => {
     setLoading(true);
     try {
-      const [prods, bData] = await Promise.all([
+      const [prods, bData, catsData] = await Promise.all([
         api.getProducts({ status: 'AVAILABLE' }),
-        api.getBanners().catch(() => [])
+        api.getBanners().catch(() => []),
+        api.getCategories().catch(() => [])
       ]);
       setProducts(prods);
       setBanners(bData || []);
+      if (Array.isArray(catsData) && catsData.length > 0) {
+        setCategoryList(catsData);
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -178,36 +217,33 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
     window.open(`https://wa.me/971504084006?text=${text}`, '_blank');
   };
 
+  const activeCategoryObj = categoryList.find(
+    (c) => String(c.id) === String(activeCategoryFilter) || (c.slug && c.slug === activeCategoryFilter)
+  );
+
   const filteredProducts = products.filter((p) => {
-    // 0. Active category filter (النوادر / الأحجار الكريمة / الهدايا / الكل)
-    if (activeCategoryFilter === 'rare') {
-      const isRare =
-        Boolean((p as any).is_rare) ||
-        p.name_ar.includes('نادر') ||
-        p.name_ar.includes('نوادر') ||
-        p.name_ar.includes('أنتيك') ||
-        p.name_ar.includes('ملكي') ||
-        p.name_ar.includes('فاتوران') ||
-        p.name_ar.includes('كهرمان') ||
-        Number(p.selling_price) >= 4000 ||
-        (p.category_name_ar && (p.category_name_ar.includes('نادر') || p.category_name_ar.includes('أنتيك') || p.category_name_ar.includes('فاتوران')));
-      if (!isRare) return false;
-    } else if (activeCategoryFilter === 'gemstones') {
-      const isGem =
-        (p.category_name_ar && p.category_name_ar.includes('أحجار')) ||
-        p.name_ar.includes('فيروز') ||
-        p.name_ar.includes('عقيق') ||
-        p.name_ar.includes('حجر') ||
-        p.name_ar.includes('نيشابوري') ||
-        (p.material_name_ar && (p.material_name_ar.includes('فيروز') || p.material_name_ar.includes('عقيق')));
-      if (!isGem) return false;
-    } else if (activeCategoryFilter === 'gifts') {
-      const isGift =
-        (p.category_name_ar && p.category_name_ar.includes('هدايا')) ||
-        p.name_ar.includes('هدية') ||
-        p.name_ar.includes('تحف') ||
-        p.name_ar.includes('طقم');
-      if (!isGift) return false;
+    // 0. Strict category filter linked directly to product.category_id
+    if (activeCategoryFilter && activeCategoryFilter !== 'all') {
+      if (activeCategoryFilter === 'rare') {
+        const isRare =
+          Boolean((p as any).is_rare) ||
+          p.name_ar.includes('نادر') ||
+          p.name_ar.includes('نوادر') ||
+          p.name_ar.includes('أنتيك') ||
+          p.name_ar.includes('ملكي') ||
+          p.name_ar.includes('فاتوران') ||
+          p.name_ar.includes('كهرمان') ||
+          Number(p.selling_price) >= 4000 ||
+          (p.category_name_ar && (p.category_name_ar.includes('نادر') || p.category_name_ar.includes('أنتيك') || p.category_name_ar.includes('فاتوران')));
+        if (!isRare) return false;
+      } else if (activeCategoryObj) {
+        if (String(p.category_id || '') !== String(activeCategoryObj.id)) return false;
+      } else if (/^\d+$/.test(String(activeCategoryFilter))) {
+        if (String(p.category_id || '') !== String(activeCategoryFilter)) return false;
+      } else {
+        // Fallback if slug doesn't exist in categories table
+        return false;
+      }
     }
 
     // 1. Keyword search (Name, SKU, Reference, Shape, Origin, Category, Material)
@@ -302,21 +338,34 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
         {/* Compact App Hero Card with Dynamic Slider */}
         <HeroBannerSlider banners={banners} compact />
 
-        {/* Mobile Horizontal Category Stories Chips */}
+        {/* Mobile Horizontal Category Stories Chips (Synced with Admin Categories) */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 -mx-3 px-3">
-          {[
-            { id: 'all', label: 'الكل', icon: '📿' },
-            { id: 'rare', label: 'النوادر', icon: '🏺' },
-            { id: 'gemstones', label: 'الأحجار الكريمة', icon: '💎' },
-            { id: 'gifts', label: 'الهدايا', icon: '🎁' },
-          ].map((cat) => {
-            const isActive = activeCategoryFilter === cat.id;
+          <button
+            type="button"
+            onClick={() => {
+              if (onCategoryFilterChange) onCategoryFilterChange('all');
+            }}
+            className={`shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+              !activeCategoryFilter || activeCategoryFilter === 'all'
+                ? 'bg-[#26221C] text-[#E2B84B] shadow-sm border border-[#26221C]'
+                : 'bg-white text-[#554C41] border border-[#E8DEC9] hover:bg-[#FAF4E8]'
+            }`}
+          >
+            <span>📿</span>
+            <span>الكل</span>
+          </button>
+
+          {categoryList.map((cat) => {
+            const catIdStr = String(cat.id);
+            const isActive =
+              activeCategoryFilter === catIdStr ||
+              (cat.slug && activeCategoryFilter === cat.slug);
             return (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => {
-                  if (onCategoryFilterChange) onCategoryFilterChange(cat.id);
+                  if (onCategoryFilterChange) onCategoryFilterChange(catIdStr);
                 }}
                 className={`shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer ${
                   isActive
@@ -324,8 +373,8 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
                     : 'bg-white text-[#554C41] border border-[#E8DEC9] hover:bg-[#FAF4E8]'
                 }`}
               >
-                <span>{cat.icon}</span>
-                <span>{cat.label}</span>
+                <span>{getCategoryIcon(cat)}</span>
+                <span>{cat.name_ar}</span>
               </button>
             );
           })}
@@ -350,7 +399,30 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
           </div>
         </div>
 
-        {/* Active Category Banner (النوادر / الأحجار الكريمة / الهدايا) */}
+        {/* Active Category Banner */}
+        {activeCategoryObj && activeCategoryFilter !== 'all' && activeCategoryFilter !== 'rare' && (
+          <div className="bg-[#FAF4E8] border border-[#E4D5B8] px-4 py-3 rounded-2xl flex items-center justify-between gap-3 shadow-2xs animate-in fade-in">
+            <div className="flex items-center gap-2.5">
+              <span className="text-lg">{getCategoryIcon(activeCategoryObj)}</span>
+              <div>
+                <p className="text-xs sm:text-sm font-black text-[#26221C]">
+                  تصنيف: {activeCategoryObj.name_ar}
+                </p>
+                <p className="text-[11px] text-[#746A5D]">
+                  يتم عرض القطع المرتبطة بهذا التصنيف فقط ({filteredProducts.length} قطعة)
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onCategoryFilterChange && onCategoryFilterChange('all')}
+              className="text-xs px-3 py-1.5 bg-white hover:bg-[#F3E7CE] text-[#9A6817] rounded-xl font-bold transition cursor-pointer border border-[#E4D5B8] shrink-0"
+            >
+              عرض الكل ✕
+            </button>
+          </div>
+        )}
+
         {activeCategoryFilter === 'rare' && (
           <div className="bg-gradient-to-r from-[#1E1912] via-[#2F261B] to-[#1E1912] text-white p-4 sm:p-5 rounded-3xl border border-[#C9972B]/60 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl animate-in fade-in">
             <div className="flex items-center gap-3.5">
@@ -522,6 +594,51 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               )}
             </div>
           </div>
+
+          {/* Desktop Dynamic Categories Bar (Synced with Admin Categories) */}
+          {categoryList.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#F2ECE1]">
+              <span className="text-xs text-[#8C8275] font-bold flex items-center gap-1 shrink-0">
+                <Sparkles className="w-3.5 h-3.5 text-[#C9972B]" />
+                <span>التصنيفات:</span>
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onCategoryFilterChange && onCategoryFilterChange('all')}
+                  className={`text-xs px-3 py-1 rounded-full font-bold transition cursor-pointer border flex items-center gap-1 ${
+                    !activeCategoryFilter || activeCategoryFilter === 'all'
+                      ? 'bg-[#26221C] text-[#E2B84B] border-[#26221C] shadow-xs'
+                      : 'bg-[#FAF7F2] hover:bg-[#F3E7CE] text-[#4B4338] border-[#E8DEC8]'
+                  }`}
+                >
+                  <span>📿</span>
+                  <span>الكل</span>
+                </button>
+                {categoryList.map((cat) => {
+                  const catIdStr = String(cat.id);
+                  const isSelected =
+                    activeCategoryFilter === catIdStr ||
+                    (cat.slug && activeCategoryFilter === cat.slug);
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => onCategoryFilterChange && onCategoryFilterChange(catIdStr)}
+                      className={`text-xs px-3 py-1 rounded-full font-bold transition cursor-pointer border flex items-center gap-1 ${
+                        isSelected
+                          ? 'bg-[#26221C] text-[#E2B84B] border-[#26221C] shadow-xs'
+                          : 'bg-[#FAF7F2] hover:bg-[#F3E7CE] text-[#4B4338] border-[#E8DEC8]'
+                      }`}
+                    >
+                      <span>{getCategoryIcon(cat)}</span>
+                      <span>{cat.name_ar}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Quick Price Range Presets */}
           <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#F2ECE1]">
