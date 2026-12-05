@@ -72,6 +72,19 @@ export const socket = io({
   autoConnect: true
 });
 
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    if (socket.connected) {
+      socket.disconnect();
+    }
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted || !socket.connected) {
+      socket.connect();
+    }
+  });
+}
+
 export const api = {
   // Auth
   login: async (username: string, password: string) => {
