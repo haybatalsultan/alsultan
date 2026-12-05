@@ -645,6 +645,18 @@ async function initDatabase() {
     );
   `);
 
+  // Persistent Auth Sessions Table (Survives server restarts/deployments)
+  await query(`
+    CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      username TEXT DEFAULT '',
+      role TEXT NOT NULL,
+      last_active INTEGER NOT NULL,
+      created_at TEXT DEFAULT (datetime('now', 'localtime'))
+    );
+  `);
+
   // Seed default Owner User
   const ownerExists = await queryOne('SELECT id FROM users WHERE role = ?', ['OWNER']);
   if (!ownerExists) {
@@ -964,23 +976,67 @@ app.get('/api/health', (req, res) => {
 const activeSessions = new Map(); // token -> { id, username, role, last_active }
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (Item 1 & 15)
 
+async function createSession(token, sessionData) {
+  const now = Date.now();
+  const entry = { ...sessionData, last_active: now };
+  activeSessions.set(token, entry);
+  try {
+    await query(`
+      INSERT OR REPLACE INTO sessions (token, user_id, username, role, last_active)
+      VALUES (?, ?, ?, ?, ?)
+    `, [token, entry.id, entry.username || '', entry.role || 'CUSTOMER', now]);
+  } catch (e) {
+    console.error('Failed to persist session:', e.message);
+  }
+}
+
+async function deleteSession(token) {
+  activeSessions.delete(token);
+  try {
+    await query('DELETE FROM sessions WHERE token = ?', [token]);
+  } catch (_) {}
+}
+
 async function getUserFromReq(req) {
   const auth = req.headers['authorization'];
   if (!auth) return null;
   const token = auth.replace(/^Bearer\s+/i, '').trim();
-  const sess = activeSessions.get(token);
+  if (!token) return null;
+
+  let sess = activeSessions.get(token);
+  if (!sess) {
+    try {
+      const dbSess = await queryOne('SELECT token, user_id, username, role, last_active FROM sessions WHERE token = ?', [token]);
+      if (dbSess) {
+        sess = {
+          id: dbSess.user_id,
+          username: dbSess.username,
+          role: dbSess.role,
+          last_active: Number(dbSess.last_active)
+        };
+        activeSessions.set(token, sess);
+      }
+    } catch (_) {}
+  }
+
   if (!sess) return null;
 
   // Enforce session expiration
   if (sess.last_active && Date.now() - sess.last_active > SESSION_TTL_MS) {
-    activeSessions.delete(token);
+    await deleteSession(token);
     return null;
   }
-  sess.last_active = Date.now();
+  const now = Date.now();
+  if (!sess.last_active || now - sess.last_active > 60000) {
+    sess.last_active = now;
+    query('UPDATE sessions SET last_active = ? WHERE token = ?', [now, token]).catch(() => {});
+  } else {
+    sess.last_active = now;
+  }
 
   const user = await queryOne('SELECT id, public_id, username, role, full_name, phone, email, company_name, commercial_register, tax_id, is_active FROM users WHERE id = ?', [sess.id]);
   if (!user || user.is_active !== 1) {
-    activeSessions.delete(token);
+    await deleteSession(token);
     return null;
   }
   return user;
@@ -1086,7 +1142,7 @@ app.post('/api/auth/login', async (req, res) => {
     }
 
     const token = 'haybat_jwt_' + crypto.randomBytes(24).toString('hex');
-    activeSessions.set(token, { id: user.id, username: user.username, role: user.role, last_active: Date.now() });
+    await createSession(token, { id: user.id, username: user.username, role: user.role });
 
     // Return sanitized user object
     res.json({
@@ -1154,7 +1210,7 @@ app.post('/api/auth/customer/register', async (req, res) => {
     await recordAudit(newUser.full_name, 'CUSTOMER', 'CUSTOMER_REGISTER', 'AUTH', { userId: newUser.id }, req.ip);
 
     const token = 'haybat_cust_' + crypto.randomBytes(24).toString('hex');
-    activeSessions.set(token, { id: newUser.id, username: newUser.username, role: 'CUSTOMER', last_active: Date.now() });
+    await createSession(token, { id: newUser.id, username: newUser.username, role: 'CUSTOMER' });
 
     res.status(201).json({
       success: true,
@@ -1224,7 +1280,7 @@ app.post('/api/auth/customer/login', async (req, res) => {
     }
 
     const token = 'haybat_cust_' + crypto.randomBytes(24).toString('hex');
-    activeSessions.set(token, { id: user.id, username: user.username, role: user.role, last_active: Date.now() });
+    await createSession(token, { id: user.id, username: user.username, role: user.role });
 
     res.json({
       success: true,
@@ -1399,7 +1455,7 @@ app.post('/api/auth/admin/login', async (req, res) => {
     }
 
     const token = 'haybat_admin_' + crypto.randomBytes(24).toString('hex');
-    activeSessions.set(token, { id: user.id, username: user.username, role: user.role, last_active: Date.now() });
+    await createSession(token, { id: user.id, username: user.username, role: user.role });
 
     res.json({
       success: true,

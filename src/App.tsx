@@ -355,6 +355,13 @@ export const App: React.FC = () => {
   useEffect(() => {
     loadBaseData();
 
+    const handleStaffSessionExpired = () => {
+      setStaffUser(null);
+      setProductModalItem({ open: false, item: null });
+      toast.warning('انتهت صلاحية جلسة الإدارة أو تم إعادة تشغيل السيرفر. يرجى تسجيل الدخول مجدداً لحفظ التعديلات.', 'تسجيل الدخول مطلوب');
+    };
+    window.addEventListener('haybat:staff_session_expired', handleStaffSessionExpired);
+
     socket.on('product:created', () => setRefreshTrigger(n => n + 1));
     socket.on('product:updated', (updatedProd: any) => {
       setRefreshTrigger(n => n + 1);
@@ -379,6 +386,7 @@ export const App: React.FC = () => {
     socket.on('material:deleted', () => { loadBaseData(); setRefreshTrigger(n => n + 1); });
 
     return () => {
+      window.removeEventListener('haybat:staff_session_expired', handleStaffSessionExpired);
       socket.off('product:created');
       socket.off('product:updated');
       socket.off('product:reserved');

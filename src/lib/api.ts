@@ -35,6 +35,36 @@ axios.interceptors.request.use((config) => {
   return config;
 });
 
+// Handle expired/invalid sessions cleanly on 401 responses
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const url = error?.config?.url || '';
+    const method = (error?.config?.method || '').toLowerCase();
+    if (status === 401 && !url.includes('/auth/')) {
+      const isStaffEndpoint =
+        url.includes('/admin') ||
+        url.includes('/users') ||
+        url.includes('/accountant') ||
+        url.includes('/receivables') ||
+        url.includes('/expenses') ||
+        url.includes('/audit') ||
+        url.includes('/settings') ||
+        url.includes('/upload') ||
+        ((method === 'post' || method === 'put' || method === 'delete') &&
+          (url.includes('/products') || url.includes('/categories') || url.includes('/countries')));
+
+      if (isStaffEndpoint && typeof window !== 'undefined') {
+        localStorage.removeItem('haybat_staff_token');
+        localStorage.removeItem('haybat_staff_user');
+        window.dispatchEvent(new CustomEvent('haybat:staff_session_expired'));
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const socket = io({
   transports: ['websocket', 'polling'],
   autoConnect: true
