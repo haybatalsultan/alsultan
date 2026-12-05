@@ -3,24 +3,38 @@ import { io } from 'socket.io-client';
 
 const API_BASE = '/api';
 
+function isStaffRequest(url: string, method: string): boolean {
+  const m = (method || 'get').toLowerCase();
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin') && !url.includes('/auth/customer')) {
+    return true;
+  }
+  return (
+    url.includes('/admin') ||
+    url.includes('/users') ||
+    url.includes('/accountant') ||
+    url.includes('/receivables') ||
+    url.includes('/expenses') ||
+    url.includes('/audit') ||
+    url.includes('/settings') ||
+    url.includes('/upload') ||
+    url.includes('/bead-adjustments') ||
+    url.includes('/custody') ||
+    url.includes('/pos') ||
+    (url.includes('/orders') && !url.includes('/orders/checkout')) ||
+    ((m === 'post' || m === 'put' || m === 'delete') &&
+      (url.includes('/products') || url.includes('/categories') || url.includes('/materials') || url.includes('/countries') || url.includes('/banners')))
+  );
+}
+
 // Automatically inject JWT bearer tokens for customer and staff requests
 axios.interceptors.request.use((config) => {
   const staffToken = localStorage.getItem('haybat_staff_token');
   const customerToken = localStorage.getItem('haybat_customer_token');
   const legacyToken = localStorage.getItem('haybat_token');
 
-  // If request is targeting administrative or management endpoints, prioritize staff token
   const url = config.url || '';
-  const isAdminOrMgmt = url.includes('/admin') ||
-                        url.includes('/users') ||
-                        url.includes('/accountant') ||
-                        url.includes('/receivables') ||
-                        url.includes('/expenses') ||
-                        url.includes('/audit') ||
-                        url.includes('/settings') ||
-                        url.includes('/upload') ||
-                        ((config.method === 'post' || config.method === 'put' || config.method === 'delete') &&
-                         (url.includes('/products') || url.includes('/categories') || url.includes('/countries')));
+  const method = config.method || 'get';
+  const isAdminOrMgmt = isStaffRequest(url, method);
 
   let token = customerToken;
   if (isAdminOrMgmt && staffToken) {
@@ -41,21 +55,9 @@ axios.interceptors.response.use(
   (error) => {
     const status = error?.response?.status;
     const url = error?.config?.url || '';
-    const method = (error?.config?.method || '').toLowerCase();
+    const method = error?.config?.method || 'get';
     if (status === 401 && !url.includes('/auth/')) {
-      const isStaffEndpoint =
-        url.includes('/admin') ||
-        url.includes('/users') ||
-        url.includes('/accountant') ||
-        url.includes('/receivables') ||
-        url.includes('/expenses') ||
-        url.includes('/audit') ||
-        url.includes('/settings') ||
-        url.includes('/upload') ||
-        ((method === 'post' || method === 'put' || method === 'delete') &&
-          (url.includes('/products') || url.includes('/categories') || url.includes('/countries')));
-
-      if (isStaffEndpoint && typeof window !== 'undefined') {
+      if (isStaffRequest(url, method) && typeof window !== 'undefined') {
         localStorage.removeItem('haybat_staff_token');
         localStorage.removeItem('haybat_staff_user');
         window.dispatchEvent(new CustomEvent('haybat:staff_session_expired'));
