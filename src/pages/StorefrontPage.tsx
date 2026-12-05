@@ -648,19 +648,6 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
             </span>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => onCategoryFilterChange && onCategoryFilterChange(activeCategoryFilter === 'rare' ? 'all' : 'rare')}
-                className={`text-xs px-3 py-1 rounded-full font-bold transition cursor-pointer border flex items-center gap-1 ${
-                  activeCategoryFilter === 'rare'
-                    ? 'bg-gradient-to-r from-[#9A6817] via-[#C9972B] to-[#E2B84B] text-black border-[#C9972B] font-black shadow-xs'
-                    : 'bg-[#FAF4E8] hover:bg-[#F3E7CE] text-[#9A6817] border-[#E4D5B8]'
-                }`}
-              >
-                <span>🏺</span>
-                <span>النوادر الملكية</span>
-              </button>
-
               {pricePresets.map((preset) => {
                 const isSelected = selectedPreset === preset.id;
                 return (

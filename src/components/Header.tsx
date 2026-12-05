@@ -79,10 +79,6 @@ export const Header: React.FC<HeaderProps> = ({
 
   const storefrontMenuItems = [
     { id: 'home', label: 'الرئيسية', icon: '🏠', targetSection: 'hero' },
-    { id: 'rosaries', label: 'المسابيح', icon: '📿', targetSection: 'products' },
-    { id: 'rare', label: 'النوادر', icon: '🏺', targetSection: 'products' },
-    { id: 'gemstones', label: 'الأحجار الكريمة', icon: '💎', targetSection: 'products' },
-    { id: 'gifts', label: 'الهدايا', icon: '🎁', targetSection: 'products' },
     { id: 'b2b', label: 'مبيعات الجملة B2B', icon: '🏛️', action: () => onNavigatePortal('wholesale') },
     { id: 'contact', label: 'تواصل معنا', icon: '📞', action: () => window.open('https://wa.me/971504084006', '_blank') },
   ];
