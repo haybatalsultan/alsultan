@@ -701,17 +701,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 <p className="text-xs text-[#8C8275]">المعايير المادية الدقيقة المفحوصة مخبرياً</p>
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={fetchFreshData}
-              disabled={isSyncing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FAF4E8] hover:bg-[#F2ECE1] text-[#9A6817] border border-[#C9972B]/30 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer disabled:opacity-50"
-              title="مزامنة فورية للمواصفات الفنية المعتمدة مع قاعدة البيانات"
-            >
-              <RotateCcw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">{isSyncing ? 'جارِ المزامنة...' : 'تحديث فوري'}</span>
-            </button>
           </div>
 
           <div className="overflow-hidden rounded-2xl border border-[#E8DEC9]">
