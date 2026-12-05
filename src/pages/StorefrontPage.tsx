@@ -341,9 +341,6 @@ export const StorefrontPage: React.FC<StorefrontPageProps> = ({
               <Gem className="w-6 h-6 text-[#C9972B]" />
               <span>المعروضات الفاخرة المتاحة للاقتناء</span>
             </h2>
-            <p className="text-xs sm:text-sm text-[#746A5D] mt-1">
-              كل مسبحة قطعة حصرية وحيدة لا تتكرر، محصنة ضد الازدواج ومعتمدة بفحص مخبري
-            </p>
           </div>
 
           <div className="flex items-center gap-3">
